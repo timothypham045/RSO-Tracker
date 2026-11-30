@@ -33,6 +33,15 @@ fun HomeScreen(userName: String, onLogout: () -> Unit) {
         mutableStateOf<RSOEvent?>(null)
     }
 
+    // Controls navigation to the attendance screens
+    var showAttendanceQR by remember {
+        mutableStateOf(false)
+    }
+
+    var showAttendanceCheckIn by remember {
+        mutableStateOf(false)
+    }
+
     var showCreateEvent by remember {
         mutableStateOf(false)
     }
@@ -175,6 +184,33 @@ fun HomeScreen(userName: String, onLogout: () -> Unit) {
 
         val event = selectedEvent!!
 
+        // Creates a consistent event ID for testing
+        val eventId = "${event.organization}|${event.name}|${event.date}|${event.time}|${event.location}"
+
+        // Displays the attendance QR code
+        if (showAttendanceQR) {
+            AttendanceQRCodeScreen(
+                eventId = eventId,
+                eventName = event.name,
+                onBack = {
+                    showAttendanceQR = false
+                }
+            )
+            return
+        }
+
+        // Displays the student attendance check-in screen
+        if (showAttendanceCheckIn) {
+            AttendanceCheckInScreen(
+                eventId = eventId,
+                eventName = event.name,
+                onBack = {
+                    showAttendanceCheckIn = false
+                }
+            )
+            return
+        }
+
         EventDetailsScreen(
             event = event,
 
@@ -193,10 +229,18 @@ fun HomeScreen(userName: String, onLogout: () -> Unit) {
                     savedEvents.toList()
                 )
             },
-
-
             onBack = {
                 selectedEvent = null
+            },
+
+        // Opens the QR code display
+            onShowQR = {
+                showAttendanceQR = true
+            },
+
+        // Opens the attendance check-in screen
+            onCheckIn = {
+                showAttendanceCheckIn = true
             }
         )
 
