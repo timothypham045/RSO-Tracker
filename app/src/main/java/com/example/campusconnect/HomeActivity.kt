@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.Modifier
+import android.widget.Toast
 
 class HomeActivity : ComponentActivity() {
 
@@ -23,17 +24,27 @@ class HomeActivity : ComponentActivity() {
         // Retrieves the currently logged-in user's unique ID
         val userId = auth.currentUser?.uid
 
+        // Redirects unauthenticated users to the login screen
+        if (userId == null) {
+            val intent = Intent(this, MainActivity::class.java)
+            startActivity(intent)
+            finish()
+            return
+        }
+
         // Stores the user's name and updates the UI when it changes
         val userName = mutableStateOf("User")
 
         // Retrieves the user's profile from Firestore
-        if (userId != null) {
-            db.collection("users").document(userId).get()
-                .addOnSuccessListener { document ->
-                    // Updates the user's name after retrieving their profile
-                    userName.value = document.getString("name") ?: "User"
-                }
-        }
+        db.collection("users").document(userId).get()
+            .addOnSuccessListener { document ->
+                // Updates the user's name after retrieving their profile
+                userName.value = document.getString("name") ?: "User"
+            }
+            .addOnFailureListener {
+                // Notifies the user if their profile cannot be loaded
+                Toast.makeText(this, "Unable to load user profile", Toast.LENGTH_SHORT).show()
+            }
 
         setContent {
             Box(
@@ -48,6 +59,9 @@ class HomeActivity : ComponentActivity() {
                             this@HomeActivity,
                             MainActivity::class.java
                         )
+
+                        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_CLEAR_TASK
 
                         startActivity(intent)
                         finish()

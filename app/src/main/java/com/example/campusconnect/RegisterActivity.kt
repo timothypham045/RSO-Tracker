@@ -8,6 +8,7 @@ import android.widget.Button
 import com.google.firebase.auth.FirebaseAuth
 import android.widget.Toast
 import com.google.firebase.firestore.FirebaseFirestore
+import android.content.Intent
 
 class RegisterActivity : ComponentActivity() {
 
@@ -30,8 +31,8 @@ class RegisterActivity : ComponentActivity() {
 
         val registerButton = findViewById<Button>(R.id.registerButton)
         registerButton.setOnClickListener {
-            val name = nameInput.text.toString()
-            val email = emailInput.text.toString()
+            val name = nameInput.text.toString().trim()
+            val email = emailInput.text.toString().trim()
             val password = passwordInput.text.toString()
             val confirmPassword = confirmPasswordInput.text.toString()
 
@@ -62,9 +63,14 @@ class RegisterActivity : ComponentActivity() {
                 return@setOnClickListener
             }
 
+
+            // Prevents multiple registration requests
+            registerButton.isEnabled = false
+
             // Sends email and password to Firebase
             auth.createUserWithEmailAndPassword(email, password)
                 .addOnCompleteListener { task ->
+
                     if (task.isSuccessful) {
 
                         // Retrieves the user's unique ID
@@ -81,14 +87,44 @@ class RegisterActivity : ComponentActivity() {
                             .set(userProfile)
                             .addOnSuccessListener {
                                 Toast.makeText(this, "Account created successfully", Toast.LENGTH_SHORT).show()
+
+                                // Opens the home screen after successful registration
+                                val intent = Intent(this, HomeActivity::class.java)
+                                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                startActivity(intent)
+                                finish()
                             }
                             .addOnFailureListener {
-                                Toast.makeText(this, "Failed to save user profile", Toast.LENGTH_SHORT).show()
+
+                                if (auth.currentUser == null) {
+                                    registerButton.isEnabled = true
+                                    Toast.makeText(this, "Registration failed. Please try again.", Toast.LENGTH_LONG).show()
+                                    return@addOnFailureListener
+                                }
+
+
+                                // Removes the incomplete account if profile creation fails
+                                auth.currentUser?.delete()?.addOnCompleteListener { deleteTask ->
+                                    auth.signOut()
+                                    registerButton.isEnabled = true
+
+                                    if (deleteTask.isSuccessful) {
+                                        Toast.makeText(this, "Registration failed. Please try again.", Toast.LENGTH_LONG).show()
+                                    } else {
+                                        Toast.makeText(this, "Account created, but profile setup failed.", Toast.LENGTH_LONG).show()
+                                    }
+                                }
                             }
 
                     } else {
-                        Toast.makeText(this, "Registration failed", Toast.LENGTH_SHORT).show()
-                    }
+                        // Allows the user to retry registration
+                        registerButton.isEnabled = true
+                        Toast.makeText(
+                            this,
+                            task.exception?.localizedMessage ?: "Registration failed",
+                            Toast.LENGTH_LONG
+                        ).show()
+                            }
                 }
         }
 
