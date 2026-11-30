@@ -8,42 +8,90 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.google.firebase.auth.FirebaseAuth
 
 @Composable
 fun AttendanceCheckInScreen(
     eventId: String,
     eventName: String,
+    organization: String,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+
+    // Retrieves the logged-in student's Firebase ID.
+    val userId = FirebaseAuth.getInstance().currentUser?.uid
 
     // Checks whether the app is running in debug mode.
     val isDebug = (context.applicationInfo.flags
             and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
-    var checkedIn by remember(eventId) {
-        mutableStateOf(false)
+    // Retrieves existing attendance for this event.
+    var checkedIn by remember(userId, organization, eventId) {
+        mutableStateOf(
+            userId != null && AttendanceStorage.hasCheckedIn(
+                context,
+                userId,
+                organization,
+                eventId
+            )
+        )
     }
 
-    var points by remember(eventId) {
-        mutableIntStateOf(0)
+    // Retrieves points earned specifically for this RSO.
+    var points by remember(userId, organization, eventId) {
+        mutableIntStateOf(
+            if (userId != null) {
+                AttendanceStorage.getTotalPoints(
+                    context,
+                    userId,
+                    organization
+                )
+            } else {
+                0
+            }
+        )
     }
 
-    var message by remember(eventId) {
+    var message by remember {
         mutableStateOf("")
     }
 
-    // Processes an attendance QR code.
+    // Processes and saves attendance.
     fun processAttendance(scannedCode: String) {
 
+        if (userId == null) {
+            message = "Please log in before checking in."
+            return
+        }
+
+        // Verifies that the QR code matches this event.
         if (scannedCode != "RSO_ATTENDANCE:$eventId") {
             message = "Invalid attendance QR code."
-        } else if (checkedIn) {
-            message = "You have already checked in!"
+            return
+        }
+
+        // Attempts to save attendance.
+        val success = AttendanceStorage.checkIn(
+            context,
+            userId,
+            organization,
+            eventId
+        )
+
+        checkedIn = true
+
+        // Updates points for this organization.
+        points = AttendanceStorage.getTotalPoints(
+            context,
+            userId,
+            organization
+        )
+
+        message = if (success) {
+            "Attendance recorded! +10 $organization points"
         } else {
-            checkedIn = true
-            points += 10
-            message = "Attendance recorded! +10 points"
+            "You have already checked in!"
         }
     }
 
@@ -64,16 +112,21 @@ fun AttendanceCheckInScreen(
 
         Text(eventName)
 
+        Text(
+            text = "Hosted by $organization",
+            style = MaterialTheme.typography.titleMedium
+        )
+
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = if (checkedIn) "Checked In!"
+            text = if (checkedIn) "✓ Checked In!"
             else "Not Checked In"
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Testing button only available in debug mode.
+        // Simulates scanning for emulator testing.
         if (isDebug) {
             Button(
                 onClick = {
@@ -92,10 +145,22 @@ fun AttendanceCheckInScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        HorizontalDivider()
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Displays organization-specific rewards points.
         Text(
-            text = "$points Points Earned",
-            style = MaterialTheme.typography.headlineSmall
+            text = "$organization Rewards",
+            style = MaterialTheme.typography.titleLarge
         )
+
+        Text(
+            text = "$points Points",
+            style = MaterialTheme.typography.headlineLarge
+        )
+
+        Text("Earn points by attending $organization events.")
 
         Spacer(modifier = Modifier.height(24.dp))
 

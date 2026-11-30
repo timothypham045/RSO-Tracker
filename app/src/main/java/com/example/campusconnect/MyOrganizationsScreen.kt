@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.mutableStateListOf
+import com.google.firebase.auth.FirebaseAuth
 
 // Information about a meeting poll
 data class MeetingPoll(
@@ -34,7 +35,7 @@ data class RSOOrganization(
 val sampleOrganizations = listOf(
     RSOOrganization(
         id = "sia",
-        name = "Sigma Iota Alpha",
+        name = "Hermandad de Sigma Iota Alpha, Inc.",
         meetings = listOf(
             MeetingPoll(
                 "sia_chapter",
@@ -81,6 +82,12 @@ val sampleOrganizations = listOf(
                 "Project Team Meeting"
             )
         )
+    ),
+
+    RSOOrganization(
+        id = "art",
+        name = "Art Club",
+        meetings = emptyList()
     )
 )
 
@@ -146,16 +153,17 @@ fun MyOrganizationsScreen(
             onClick = {
                 if (selectedOrganizationId != null) {
                     selectedOrganizationId = null
+                    showCreatePoll = false
                 } else {
                     onBack()
                 }
             }
         ) {
             Text(
-                if (selectedOrganizationId == null)
-                    "← Back to Home"
-                else
+                if (selectedOrganizationId != null)
                     "← My Organizations"
+                else
+                    "← Back to Home"
             )
         }
 
@@ -202,6 +210,22 @@ fun MyOrganizationsScreen(
             Text(
                 selectedOrganization.name,
                 style = MaterialTheme.typography.headlineMedium
+            )
+
+            // Displays rewards for the selected organization.
+            OrganizationRewardsCard(
+                organization = selectedOrganization.name
+            )
+
+            HorizontalDivider()
+
+            Text(
+                "Meeting Polls",
+                style = MaterialTheme.typography.titleLarge
+            )
+
+            Text(
+                "Select a meeting to submit availability."
             )
 
             Text(

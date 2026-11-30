@@ -204,6 +204,7 @@ fun HomeScreen(userName: String, onLogout: () -> Unit) {
             AttendanceCheckInScreen(
                 eventId = eventId,
                 eventName = event.name,
+                organization = event.organization,
                 onBack = {
                     showAttendanceCheckIn = false
                 }

@@ -7,6 +7,9 @@ import android.content.Intent
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.Modifier
 
 class HomeActivity : ComponentActivity() {
 
@@ -33,18 +36,24 @@ class HomeActivity : ComponentActivity() {
         }
 
         setContent {
-            //Handles user logout
-            HomeScreen(userName = userName.value, onLogout = {
-                // Signs out the user and returns to the login screen
-                FirebaseAuth.getInstance().signOut()
+            Box(
+                modifier = Modifier.safeDrawingPadding()
+            ) {
+                HomeScreen(
+                    userName = userName.value,
+                    onLogout = {
+                        FirebaseAuth.getInstance().signOut()
 
-                // Returns the user to the login page
-                val intent = Intent(this, MainActivity::class.java)
-                startActivity(intent)
+                        val intent = Intent(
+                            this@HomeActivity,
+                            MainActivity::class.java
+                        )
 
-                // Prevents returning to the home screen using the back button
-                finish()
-            })
+                        startActivity(intent)
+                        finish()
+                    }
+                )
+            }
         }
     }
 }
