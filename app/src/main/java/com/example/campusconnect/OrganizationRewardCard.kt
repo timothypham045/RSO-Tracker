@@ -45,6 +45,15 @@ fun OrganizationRewardsCard(
 
     val rewardGoal = 50
 
+    // Calculates the student's current and upcoming levels.
+    val currentLevel = Gamification.getCurrentLevel(points)
+    val nextLevel = Gamification.getNextLevel(points)
+
+// Counts the number of unlocked achievements.
+    val unlockedCount = Gamification.achievements.count {
+        Gamification.isUnlocked(it, attendanceCount)
+    }
+
     val remainingPoints =
         (rewardGoal - points).coerceAtLeast(0)
 
@@ -67,7 +76,37 @@ fun OrganizationRewardsCard(
                 color = MaterialTheme.colorScheme.primary
             )
 
-            Text("$attendanceCount events attended")
+            Text(
+                "$attendanceCount ${if (attendanceCount == 1) "event" else "events"} attended"
+            )
+
+            // Displays the student's current level.
+            Text(
+                "Level ${currentLevel.level} - ${currentLevel.title}",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            // Displays progress toward the next level.
+            if (nextLevel != null) {
+
+                val levelProgress =
+                    (points - currentLevel.requiredPoints).toFloat() /
+                            (nextLevel.requiredPoints - currentLevel.requiredPoints)
+
+                LinearProgressIndicator(
+                    progress = { levelProgress.coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Text(
+                    "${nextLevel.requiredPoints - points} XP until ${nextLevel.title}",
+                    style = MaterialTheme.typography.bodySmall
+                )
+
+            } else {
+                Text("Maximum level reached! 🏆")
+            }
 
             HorizontalDivider()
 
@@ -98,6 +137,74 @@ fun OrganizationRewardsCard(
                 "Attend more $storageName events to earn points.",
                 style = MaterialTheme.typography.bodySmall
             )
+
+            HorizontalDivider()
+
+            Text(
+                "Achievements",
+                style = MaterialTheme.typography.titleLarge
+            )
+
+            Text(
+                "$unlockedCount / ${Gamification.achievements.size} unlocked",
+                style = MaterialTheme.typography.bodyMedium
+            )
+
+            // Displays achievements in rows of three.
+            Gamification.achievements.chunked(3).forEach { achievementsRow ->
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    achievementsRow.forEach { achievement ->
+
+                        val unlocked = Gamification.isUnlocked(
+                            achievement,
+                            attendanceCount
+                        )
+
+                        ElevatedCard(
+                            modifier = Modifier.weight(1f),
+                            colors = CardDefaults.elevatedCardColors(
+                                containerColor = if (unlocked) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                }
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(8.dp),
+                                horizontalAlignment =
+                                    androidx.compose.ui.Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    if (unlocked) achievement.symbol else "🔒",
+                                    style = MaterialTheme.typography.headlineMedium
+                                )
+
+                                Text(
+                                    achievement.title,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+
+                                Text(
+                                    "${achievement.requiredEvents} ${if (achievement.requiredEvents == 1) "event" else "events"}",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+
+                                Text(
+                                    if (unlocked) "Unlocked" else "Locked",
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
