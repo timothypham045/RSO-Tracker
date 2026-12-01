@@ -1,0 +1,81 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // User profile permissions
+    match /users/{userId} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == userId;
+    }
+
+    // Organization permissions
+    match /organizations/{organizationId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+
+      // Checks whether the current user is a member.
+      function isMember() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/organizations/$(organizationId)/members/$(request.auth.uid));
+      }
+
+      // Organization membership permissions
+      match /members/{userId} {
+
+        function isPresident() {
+          return request.auth != null
+            && get(/databases/$(database)/documents/organizations/$(organizationId)/members/$(request.auth.uid)).data.role == "president";
+        }
+
+        allow read: if request.auth != null
+          && (request.auth.uid == userId || isPresident());
+
+        // Users can join as regular members.
+        allow create: if request.auth != null
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/organizations/$(organizationId))
+          && request.resource.data.keys().hasOnly(['role', 'name'])
+          && request.resource.data.name is string
+          && request.resource.data.name ==
+            get(/databases/$(database)/documents/users/$(userId)).data.name
+          && request.resource.data.role == "member";
+
+        // Presidents can promote and demote members.
+        allow update: if isPresident()
+          && request.auth.uid != userId
+          && resource.data.role in ["member", "officer"]
+          && request.resource.data.role in ["member", "officer"]
+          && request.resource.data.diff(resource.data)
+            .affectedKeys().hasOnly(['role']);
+
+        // Members and officers can leave.
+        // Presidents can remove members and officers.
+        allow delete: if request.auth != null
+          && resource.data.role in ["member", "officer"]
+          && (request.auth.uid == userId || isPresident());
+      }
+
+      // Shared attendance and group rewards
+      match /attendance/{attendanceId} {
+
+        // Organization members can view shared attendance.
+        allow read: if isMember();
+
+        // Members can only record their own attendance.
+        allow create: if isMember()
+          && request.resource.data.keys()
+            .hasOnly(['userId', 'eventId', 'timestamp'])
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.eventId is string
+          && request.resource.data.eventId.size() > 0
+          && attendanceId ==
+            request.auth.uid + "_" + request.resource.data.eventId
+          && request.resource.data.timestamp == request.time;
+
+        // Prevent modifying or deleting attendance records.
+        allow update, delete: if false;
+      }
+    }
+  }
+}
