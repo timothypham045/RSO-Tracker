@@ -1,6 +1,8 @@
 
 package com.example.campusconnect
 
+import androidx.compose.runtime.LaunchedEffect
+import com.google.firebase.auth.FirebaseAuth
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -55,6 +57,25 @@ fun HomeScreen(userName: String, onLogout: () -> Unit) {
     }
 
     val context = LocalContext.current
+
+    val userId = FirebaseAuth.getInstance().currentUser?.uid
+
+    var canCreateEvent by remember(userId) {
+        mutableStateOf(false)
+    }
+
+// Checks whether the user manages any organization.
+    LaunchedEffect(userId, showOrganizations) {
+        canCreateEvent = false
+
+        sampleOrganizations.forEach { organization ->
+            OrganizationRoleRepository.getRole(organization.id) { role ->
+                if (OrganizationRoleRepository.canManage(role)) {
+                    canCreateEvent = true
+                }
+            }
+        }
+    }
 
     val savedEvents = remember(context) {
         mutableStateListOf<RSOEvent>().apply {
@@ -287,11 +308,16 @@ fun HomeScreen(userName: String, onLogout: () -> Unit) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Button(
-                onClick = { showCreateEvent = true },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("+ Create New Event")
+           // Only presidents and officers can create events.
+            if (canCreateEvent) {
+                Button(
+                    onClick = { showCreateEvent = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("+ Create New Event")
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
             }
 
             Spacer(modifier = Modifier.height(8.dp))

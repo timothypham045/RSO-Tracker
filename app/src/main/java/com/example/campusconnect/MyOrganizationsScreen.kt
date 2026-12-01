@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.mutableStateListOf
 import com.google.firebase.auth.FirebaseAuth
+import android.widget.Toast
 
 // Information about a meeting poll
 data class MeetingPoll(
@@ -120,6 +121,31 @@ fun MyOrganizationsScreen(
     // Retrieves the user's role for the selected organization.
     val userId = FirebaseAuth.getInstance().currentUser?.uid
 
+    // Stores the current user's role in each organization.
+    val organizationRoles = remember(userId) {
+        mutableStateMapOf<String, String>()
+    }
+
+    // Retrieves membership information for all organizations.
+    LaunchedEffect(userId) {
+        organizationRoles.clear()
+
+        sampleOrganizations.forEach { organization ->
+            OrganizationRoleRepository.getRole(organization.id) { role ->
+                organizationRoles[organization.id] = role
+            }
+        }
+    }
+
+    // Separates joined organizations from available organizations.
+    val joinedOrganizations = sampleOrganizations.filter {
+        organizationRoles[it.id] in listOf("member", "officer", "president")
+    }
+
+    val availableOrganizations = sampleOrganizations.filter {
+        organizationRoles[it.id] == "none"
+    }
+
     var organizationRole by remember(selectedOrganizationId, userId) {
         mutableStateOf("loading")
     }
@@ -134,6 +160,30 @@ fun MyOrganizationsScreen(
 
     val canManage = OrganizationRoleRepository.canManage(organizationRole)
 
+    // Controls the leave organization confirmation dialog.
+    var showLeaveDialog by remember(selectedOrganizationId) {
+        mutableStateOf(false)
+    }
+
+    // Controls navigation to the member management screen.
+    var showManageMembers by remember(selectedOrganizationId) {
+        mutableStateOf(false)
+    }
+
+
+    // Only presidents can access member management.
+    if (showManageMembers &&
+        selectedOrganization != null &&
+        organizationRole == "president"
+    ) {
+        ManageMembersScreen(
+            organization = selectedOrganization,
+            onBack = {
+                showManageMembers = false
+            }
+        )
+        return
+    }
 
     if (showCreatePoll && selectedOrganization != null && canManage) {
         CreateMeetingPollScreen(
@@ -195,8 +245,13 @@ fun MyOrganizationsScreen(
                 "Select an organization to view its meetings."
             )
 
-            // Display organizations
-            sampleOrganizations.forEach { organization ->
+            if (organizationRoles.size < sampleOrganizations.size) {
+                Text("Loading organizations...")
+            } else if (joinedOrganizations.isEmpty()) {
+                Text("You haven't joined any organizations yet.")
+            }
+            // Displays organizations the current user has joined.
+            joinedOrganizations.forEach { organization ->
 
                 ElevatedCard(
                     onClick = {
@@ -221,7 +276,62 @@ fun MyOrganizationsScreen(
                     }
                 }
             }
+            HorizontalDivider()
 
+            Text(
+                "Discover Organizations",
+                style = MaterialTheme.typography.headlineMedium
+            )
+
+            Text("Explore and join campus organizations.")
+
+            availableOrganizations.forEach { organization ->
+
+                ElevatedCard(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            organization.name,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+
+                        Button(
+                            onClick = {
+                                OrganizationRoleRepository.joinOrganization(
+                                    organization.id
+                                ) { success ->
+                                    if (success) {
+                                        OrganizationRoleRepository.getRole(
+                                            organization.id
+                                        ) { role ->
+                                            organizationRoles[organization.id] = role
+                                        }
+
+                                        Toast.makeText(
+                                            context,
+                                            "Organization joined!",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    } else {
+                                        Toast.makeText(
+                                            context,
+                                            "Unable to join organization.",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Join Organization")
+                        }
+                    }
+                }
+            }
         } else {
 
             Text(
@@ -241,6 +351,87 @@ fun MyOrganizationsScreen(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary
             )
+
+            // Displays member management for presidents only.
+            if (organizationRole == "president") {
+                Button(
+                    onClick = { showManageMembers = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Manage Members")
+                }
+            }
+
+            // Members and officers can leave an organization.
+            if (organizationRole == "member" || organizationRole == "officer") {
+                OutlinedButton(
+                    onClick = { showLeaveDialog = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Leave Organization")
+                }
+            }
+
+            // Confirms before removing the user's membership.
+            if (showLeaveDialog) {
+                AlertDialog(
+                    onDismissRequest = { showLeaveDialog = false },
+
+                    title = {
+                        Text("Leave Organization?")
+                    },
+
+                    text = {
+                        Text("Are you sure you want to leave ${selectedOrganization.name}?")
+                    },
+
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                showLeaveDialog = false
+
+                                OrganizationRoleRepository.leaveOrganization(
+                                    selectedOrganization.id
+                                ) { success ->
+                                    if (success) {
+                                        organizationRoles[selectedOrganization.id] = "none"
+                                        selectedOrganizationId = null
+                                        showCreatePoll = false
+
+                                        Toast.makeText(
+                                            context,
+                                            "Organization left successfully.",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    } else {
+                                        Toast.makeText(
+                                            context,
+                                            "Unable to leave organization.",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            }
+                        ) {
+                            Text(
+                                "Leave",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    },
+
+                    dismissButton = {
+                        TextButton(
+                            onClick = { showLeaveDialog = false }
+                        ) {
+                            Text("Cancel")
+                        }
+                    }
+                )
+            }
 
             // Displays rewards for the selected organization.
             OrganizationRewardsCard(
