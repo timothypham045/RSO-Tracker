@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.Modifier
 import android.widget.Toast
+import com.example.campusconnect.ui.theme.CampusConnectTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.fillMaxSize
 
 class HomeActivity : ComponentActivity() {
 
@@ -47,26 +51,33 @@ class HomeActivity : ComponentActivity() {
             }
 
         setContent {
-            Box(
-                modifier = Modifier.safeDrawingPadding()
-            ) {
-                HomeScreen(
-                    userName = userName.value,
-                    onLogout = {
-                        FirebaseAuth.getInstance().signOut()
+            CampusConnectTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    Box(
+                        modifier = Modifier.safeDrawingPadding()
+                    ) {
+                        HomeScreen(
+                            userName = userName.value,
+                            onLogout = {
+                                FirebaseAuth.getInstance().signOut()
 
-                        val intent = Intent(
-                            this@HomeActivity,
-                            MainActivity::class.java
+                                val intent = Intent(
+                                    this@HomeActivity,
+                                    MainActivity::class.java
+                                )
+
+                                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                                        Intent.FLAG_ACTIVITY_CLEAR_TASK
+
+                                startActivity(intent)
+                                finish()
+                            }
                         )
-
-                        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                                Intent.FLAG_ACTIVITY_CLEAR_TASK
-
-                        startActivity(intent)
-                        finish()
                     }
-                )
+                }
             }
         }
     }

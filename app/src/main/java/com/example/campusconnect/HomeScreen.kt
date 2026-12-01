@@ -1,6 +1,9 @@
 
 package com.example.campusconnect
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.LaunchedEffect
 import com.google.firebase.auth.FirebaseAuth
 import androidx.compose.foundation.layout.*
@@ -18,6 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+import com.example.campusconnect.ui.theme.CardinalRed
+import com.example.campusconnect.ui.theme.CampusWhite
 
 data class RSOEvent(
     val name: String,
@@ -276,23 +284,49 @@ fun HomeScreen(userName: String, onLogout: () -> Unit) {
     ) {
 
         item {
-            Text(
-                text = "RSO Tracker",
-                style = MaterialTheme.typography.headlineLarge
-            )
+            // CampusConnect welcome header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        color = CardinalRed,
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "CampusConnect",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = CampusWhite
+                    )
 
-            Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Welcome, $userName!",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = CampusWhite
+                    )
 
-            // Displays a personalized greeting for the logged-in user
-            Text(
-                text = "Welcome, $userName!",
-                style = MaterialTheme.typography.titleMedium
-            )
+                    Text(
+                        text = "Discover what's happening on campus!",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CampusWhite
+                    )
+                }
 
-            Text(
-                text = "Discover what's happening on campus!",
-                style = MaterialTheme.typography.bodyLarge
-            )
+                // Displays the CampusConnect logo
+                Image(
+                    painter = painterResource(id = R.drawable.campus_logo),
+                    contentDescription = "CampusConnect logo",
+                    modifier = Modifier.size(64.dp)
+                )
+            }
 
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -322,13 +356,23 @@ fun HomeScreen(userName: String, onLogout: () -> Unit) {
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            OutlinedButton(
+            Button(
                 onClick = {
                     showOrganizations = true
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = CardinalRed,
+                    contentColor = CampusWhite
+                )
             ) {
-                Text("My Organizations & Meetings")
+                Text(
+                    text = "My Organizations & Meetings",
+                    fontWeight = FontWeight.SemiBold
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -336,7 +380,13 @@ fun HomeScreen(userName: String, onLogout: () -> Unit) {
             // Allows the user to log out
             OutlinedButton(
                 onClick = onLogout,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.primary
+                )
             ) {
                 Text("Log Out")
             }
@@ -359,7 +409,14 @@ fun HomeScreen(userName: String, onLogout: () -> Unit) {
                     FilterChip(
                         selected = selectedCategory == category,
                         onClick = { selectedCategory = category },
-                        label = { Text(category) }
+                        label = { Text(category) },
+                        shape = RoundedCornerShape(20.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            labelColor = MaterialTheme.colorScheme.onSurface,
+                            selectedContainerColor = CardinalRed,
+                            selectedLabelColor = CampusWhite
+                        )
                     )
                 }
             }
@@ -420,29 +477,55 @@ fun EventCard(
     event: RSOEvent,
     onClick: () -> Unit
 ) {
-
     ElevatedCard(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.elevatedCardElevation(
+            defaultElevation = 2.dp
+        )
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+        Row(
+            modifier = Modifier.height(IntrinsicSize.Min)
         ) {
-
-            Text(
-                text = event.name,
-                style = MaterialTheme.typography.titleMedium
+            // Cardinal red accent on the left side
+            Box(
+                modifier = Modifier
+                    .width(5.dp)
+                    .fillMaxHeight()
+                    .background(CardinalRed)
             )
 
-            Text(
-                text = event.organization,
-                style = MaterialTheme.typography.labelLarge
-            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = event.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
 
-            Text(text = "Date: ${event.date}")
-            Text(text = "Time: ${event.time}")
-            Text(text = "Location: ${event.location}")
+                Text(
+                    text = event.organization,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium
+                )
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+
+                Text(text = "Date: ${event.date}")
+                Text(text = "Time: ${event.time}")
+                Text(text = "Location: ${event.location}")
+            }
         }
     }
 }

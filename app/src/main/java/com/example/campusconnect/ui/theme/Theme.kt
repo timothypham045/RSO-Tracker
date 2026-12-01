@@ -1,53 +1,75 @@
 package com.example.campusconnect.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 
+// Colors used when the device is in dark mode
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = LightCardinal,
+    onPrimary = DarkCardinal,
+    primaryContainer = DarkCardinal,
+    onPrimaryContainer = CampusWhite,
+    secondary = LightGray,
+    onSecondary = CampusBlack,
+    secondaryContainer = DarkGray,
+    onSecondaryContainer = CampusWhite,
+    tertiary = LightCardinal,
+    onTertiary = CampusBlack,
+    background = CampusBlack,
+    onBackground = CampusWhite,
+    surface = DarkGray,
+    surfaceContainerLowest = CampusBlack,
+    surfaceContainerLow = DarkGray,
+    surfaceContainer = DarkGray,
+    surfaceContainerHigh = DarkGray,
+    surfaceContainerHighest = DarkGray,
+    outlineVariant = LightGray,
+    onSurface = CampusWhite,
+    surfaceVariant = DarkGray,
+    onSurfaceVariant = LightGray,
+    outline = LightGray
 )
 
+// Colors used when the device is in light mode
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    primary = CardinalRed,
+    onPrimary = CampusWhite,
+    primaryContainer = LightCardinal,
+    onPrimaryContainer = DarkCardinal,
+    secondary = DarkCardinal,
+    onSecondary = CampusWhite,
+    secondaryContainer = LightGray,
+    onSecondaryContainer = CampusBlack,
+    tertiary = CampusBlack,
+    onTertiary = CampusWhite,
+    background = CampusGray,
+    onBackground = CampusBlack,
+    surface = CampusWhite,
+    surfaceContainerLowest = CampusWhite,
+    surfaceContainerLow = CampusWhite,
+    surfaceContainer = CampusGray,
+    surfaceContainerHigh = LightGray,
+    surfaceContainerHighest = LightGray,
+    outlineVariant = LightGray,
+    onSurface = CampusBlack,
+    surfaceVariant = CampusGray,
+    onSurfaceVariant = CampusBlack,
+    outline = DarkGray
 )
 
 @Composable
 fun CampusConnectTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    // Select the theme based on device settings
+    val colorScheme = if (darkTheme) {
+        DarkColorScheme
+    } else {
+        LightColorScheme
     }
 
     MaterialTheme(

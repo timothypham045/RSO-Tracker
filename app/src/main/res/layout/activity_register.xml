@@ -3,6 +3,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/campus_gray"
     android:fillViewport="true">
 
     <LinearLayout
@@ -11,68 +12,98 @@
         android:orientation="vertical"
         android:padding="24dp">
 
+        <ImageView
+            android:id="@+id/registerLogo"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="16dp"
+            android:src="@drawable/campus_logo"
+            android:contentDescription="CampusConnect logo" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Create Account"
-            android:textSize="30sp"
+            android:textSize="32sp"
             android:textStyle="bold"
+            android:textColor="@color/cardinal_red"
             android:gravity="center"
-            android:layout_marginTop="60dp"
+            android:layout_marginTop="0dp"
             android:layout_marginBottom="12dp" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Join CampusConnect"
+            android:text="Join the CampusConnect community"
             android:textSize="16sp"
+            android:textColor="@color/campus_text_secondary"
             android:gravity="center"
-            android:layout_marginBottom="40dp" />
+            android:layout_marginBottom="32dp" />
 
         <EditText
             android:id="@+id/nameInput"
             android:layout_width="match_parent"
             android:layout_height="56dp"
+            android:background="@drawable/input_background"
             android:hint="Full Name"
             android:inputType="textPersonName"
             android:autofillHints="personName"
-            android:textSize="18sp" />
+            android:textColor="@color/campus_black"
+            android:textColorHint="@color/campus_text_secondary"
+            android:textSize="16sp" />
 
         <EditText
             android:id="@+id/registerEmailInput"
             android:layout_width="match_parent"
             android:layout_height="56dp"
+            android:background="@drawable/input_background"
             android:hint="Email"
             android:inputType="textEmailAddress"
             android:autofillHints="emailAddress"
-            android:textSize="18sp"
+            android:textColor="@color/campus_black"
+            android:textColorHint="@color/campus_text_secondary"
+            android:textSize="16sp"
             android:layout_marginTop="16dp" />
 
         <EditText
             android:id="@+id/registerPasswordInput"
             android:layout_width="match_parent"
             android:layout_height="56dp"
+            android:background="@drawable/input_background"
             android:hint="Password"
             android:inputType="textPassword"
             android:autofillHints="newPassword"
-            android:textSize="18sp"
+            android:textColor="@color/campus_black"
+            android:textColorHint="@color/campus_text_secondary"
+            android:textSize="16sp"
             android:layout_marginTop="16dp" />
 
         <EditText
             android:id="@+id/confirmPasswordInput"
             android:layout_width="match_parent"
             android:layout_height="56dp"
+            android:background="@drawable/input_background"
             android:hint="Confirm Password"
             android:inputType="textPassword"
             android:autofillHints="newPassword"
-            android:textSize="18sp"
+            android:textColor="@color/campus_black"
+            android:textColorHint="@color/campus_text_secondary"
+            android:textSize="16sp"
             android:layout_marginTop="16dp" />
 
         <Button
             android:id="@+id/registerButton"
             android:layout_width="match_parent"
             android:layout_height="56dp"
+            android:background="@drawable/button_background"
+            android:backgroundTint="@null"
             android:text="Sign Up"
+            android:textColor="@color/campus_white"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textAllCaps="false"
             android:layout_marginTop="32dp" />
 
         <TextView
@@ -80,7 +111,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Already have an account? Log In"
-            android:textSize="16sp"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="@color/cardinal_red"
             android:gravity="center"
             android:padding="16dp"
             android:layout_marginTop="16dp" />

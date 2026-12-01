@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+
+    <!-- Rounded cardinal background -->
+    <path
+        android:fillColor="#9D2235"
+        android:pathData="M20,0 H76 Q96,0 96,20 V76 Q96,96 76,96 H20 Q0,96 0,76 V20 Q0,0 20,0 Z" />
+
+    <!-- Graduation cap -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M14,36 L48,19 L82,36 L48,53 Z" />
+
+    <!-- Bottom of graduation cap -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28,48 L48,58 L68,48 V64 Q48,82 28,64 Z" />
+
+    <!-- Tassel -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M80,37 V62" />
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M77,61 H83 V70 H77 Z" />
+
+</vector>
