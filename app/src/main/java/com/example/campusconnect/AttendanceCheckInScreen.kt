@@ -57,41 +57,73 @@ fun AttendanceCheckInScreen(
         mutableStateOf("")
     }
 
-    // Processes and saves attendance.
+    // Prevents multiple check-in requests at the same time.
+    var isCheckingIn by remember {
+        mutableStateOf(false)
+    }
+    // Processes and saves individual and group attendance.
     fun processAttendance(scannedCode: String) {
+
+        if (isCheckingIn) return
 
         if (userId == null) {
             message = "Please log in before checking in."
             return
         }
 
-        // Verifies that the QR code matches this event.
+        // Verifies the attendance QR code.
         if (scannedCode != "RSO_ATTENDANCE:$eventId") {
             message = "Invalid attendance QR code."
             return
         }
 
-        // Attempts to save attendance.
-        val success = AttendanceStorage.checkIn(
-            context,
-            userId,
-            organization,
+        // Finds the organization's Firestore ID.
+        val organizationId = sampleOrganizations.find {
+            it.name.equals(organization, ignoreCase = true)
+        }?.id
+
+        if (organizationId == null) {
+            message = "Organization not found."
+            return
+        }
+
+        isCheckingIn = true
+
+        // Records shared attendance in Firebase.
+        GroupAttendanceRepository.recordAttendance(
+            organizationId,
             eventId
-        )
+        ) { success ->
 
-        checkedIn = true
+            isCheckingIn = false
 
-        // Updates points for this organization.
-        points = AttendanceStorage.getTotalPoints(
-            context,
-            userId,
-            organization
-        )
+            if (success) {
 
-        message = if (success) {
-            "Attendance recorded! +10 $organization points"
-        } else {
-            "You have already checked in!"
+                // Records individual attendance locally.
+                val individualSuccess = AttendanceStorage.checkIn(
+                    context,
+                    userId,
+                    organization,
+                    eventId
+                )
+
+                checkedIn = true
+
+                points = AttendanceStorage.getTotalPoints(
+                    context,
+                    userId,
+                    organization
+                )
+
+                message = if (individualSuccess) {
+                    "Attendance recorded! +10 $organization points"
+                } else {
+                    "You have already checked in!"
+                }
+
+            } else {
+                message = "Check-in failed. Verify membership and connection."
+            }
         }
     }
 
@@ -129,13 +161,17 @@ fun AttendanceCheckInScreen(
         // Simulates scanning for emulator testing.
         if (isDebug) {
             Button(
+                enabled = !isCheckingIn,
                 onClick = {
                     processAttendance(
                         "RSO_ATTENDANCE:$eventId"
                     )
                 }
             ) {
-                Text("Simulate QR Scan")
+                Text(
+                    if (isCheckingIn) "Checking In..."
+                    else "Simulate QR Scan"
+                )
             }
         }
 

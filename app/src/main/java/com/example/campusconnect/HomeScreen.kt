@@ -4,8 +4,6 @@ package com.example.campusconnect
 import androidx.compose.foundation.Image
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
-import androidx.compose.runtime.LaunchedEffect
-import com.google.firebase.auth.FirebaseAuth
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -56,6 +54,11 @@ fun HomeScreen(userName: String, onLogout: () -> Unit) {
         mutableStateOf(false)
     }
 
+    // Stores the organization selected for event creation.
+    var eventOrganization by remember {
+        mutableStateOf<RSOOrganization?>(null)
+    }
+
     var showOrganizations by remember {
         mutableStateOf(false)
     }
@@ -65,25 +68,6 @@ fun HomeScreen(userName: String, onLogout: () -> Unit) {
     }
 
     val context = LocalContext.current
-
-    val userId = FirebaseAuth.getInstance().currentUser?.uid
-
-    var canCreateEvent by remember(userId) {
-        mutableStateOf(false)
-    }
-
-// Checks whether the user manages any organization.
-    LaunchedEffect(userId, showOrganizations) {
-        canCreateEvent = false
-
-        sampleOrganizations.forEach { organization ->
-            OrganizationRoleRepository.getRole(organization.id) { role ->
-                if (OrganizationRoleRepository.canManage(role)) {
-                    canCreateEvent = true
-                }
-            }
-        }
-    }
 
     val savedEvents = remember(context) {
         mutableStateListOf<RSOEvent>().apply {
@@ -182,31 +166,44 @@ fun HomeScreen(userName: String, onLogout: () -> Unit) {
             },
             onPollSelected = { poll ->
                 selectedPoll = poll
+            },
+            onCreateEvent = { organization ->
+                eventOrganization = organization
+                showOrganizations = false
+                showCreateEvent = true
             }
         )
         return
     }
 
     if (showCreateEvent) {
-        CreateEventScreen(
-            onCreateEvent = { newEvent ->
-                events.add(0, newEvent)
+        val organization = eventOrganization
 
-                // Save the updated event list
-                EventStorage.saveEvents(
-                    context,
-                    events.toList()
-                )
+        if (organization != null) {
+            CreateEventScreen(
+                selectedOrganization = organization,
+                onCreateEvent = { newEvent ->
+                    events.add(0, newEvent)
 
-                showCreateEvent = false
-                selectedCategory = "All"
-                searchQuery = ""
-            },
-            onBack = {
-                showCreateEvent = false
-            }
-        )
-        return
+                    // Save the updated event list.
+                    EventStorage.saveEvents(
+                        context,
+                        events.toList()
+                    )
+
+                    showCreateEvent = false
+                    eventOrganization = null
+                    selectedCategory = "All"
+                    searchQuery = ""
+                },
+                onBack = {
+                    showCreateEvent = false
+                    eventOrganization = null
+                    showOrganizations = true
+                }
+            )
+            return
+        }
     }
 
     if (selectedEvent != null) {
@@ -341,18 +338,6 @@ fun HomeScreen(userName: String, onLogout: () -> Unit) {
             )
 
             Spacer(modifier = Modifier.height(16.dp))
-
-           // Only presidents and officers can create events.
-            if (canCreateEvent) {
-                Button(
-                    onClick = { showCreateEvent = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("+ Create New Event")
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-            }
 
             Spacer(modifier = Modifier.height(8.dp))
 

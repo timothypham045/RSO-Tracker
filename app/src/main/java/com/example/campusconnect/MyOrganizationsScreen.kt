@@ -1,5 +1,8 @@
 package com.example.campusconnect
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -95,7 +98,8 @@ val sampleOrganizations = listOf(
 @Composable
 fun MyOrganizationsScreen(
     onBack: () -> Unit,
-    onPollSelected: (MeetingPoll) -> Unit
+    onPollSelected: (MeetingPoll) -> Unit,
+    onCreateEvent: (RSOOrganization) -> Unit
 ) {
 
     var selectedOrganizationId by rememberSaveable {
@@ -334,23 +338,36 @@ fun MyOrganizationsScreen(
             }
         } else {
 
-            Text(
-                selectedOrganization.name,
-                style = MaterialTheme.typography.headlineMedium
-            )
+// Displays the organization name and membership role.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Color(0xFF9D2235),
+                        RoundedCornerShape(16.dp)
+                    )
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = selectedOrganization.name,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color.White
+                )
 
-            // Displays the user's organization role.
-            Text(
-                text = when (organizationRole) {
-                    "president" -> "Role: President"
-                    "officer" -> "Role: Officer"
-                    "member" -> "Role: Member"
-                    "loading" -> "Loading role..."
-                    else -> "Role: Unassigned"
-                },
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary
-            )
+                Text(
+                    text = when (organizationRole) {
+                        "president" -> "Role: President"
+                        "officer" -> "Role: Officer"
+                        "member" -> "Role: Member"
+                        "loading" -> "Loading role..."
+                        else -> "Role: Unassigned"
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Color.White
+                )
+            }
+
 
             // Displays member management for presidents only.
             if (organizationRole == "president") {
@@ -359,6 +376,18 @@ fun MyOrganizationsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Manage Members")
+                }
+            }
+
+            // Only presidents and officers can create events.
+            if (canManage) {
+                Button(
+                    onClick = {
+                        onCreateEvent(selectedOrganization)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("+ Create New Event")
                 }
             }
 
@@ -433,62 +462,83 @@ fun MyOrganizationsScreen(
                 )
             }
 
-            // Displays rewards for the selected organization.
-            OrganizationRewardsCard(
-                organization = selectedOrganization.name
-            )
-
-            HorizontalDivider()
-
-            Text(
-                "Meeting Polls",
-                style = MaterialTheme.typography.titleLarge
-            )
-
-            Text(
-                "Select a meeting to submit availability."
-            )
-
-
-            // Only presidents and officers can create meeting polls.
-            if (canManage) {
-                Button(
-                    onClick = { showCreatePoll = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("+ Create Meeting Poll")
-                }
+            // Expandable individual rewards section.
+            ExpandableSection(
+                title = "Individual Rewards"
+            ) {
+                OrganizationRewardsCard(
+                    organization = selectedOrganization.name
+                )
             }
 
-            // Display meetings for selected organization
-            val organizationMeetings =
-                selectedOrganization.meetings +
-                        createdPolls.filter {
-                            it.organizationId == selectedOrganization.id
-                        }
+            // Expandable group rewards section.
+            ExpandableSection(
+                title = "Group Rewards",
+                initiallyExpanded = true
+            ) {
+                GroupRewardsCard(
+                    organizationId = selectedOrganization.id
+                )
+            }
 
-            organizationMeetings.forEach { meeting ->
+            // Expandable individual achievements section.
+            ExpandableSection(
+                title = "Achievements"
+            ) {
+                OrganizationAchievementsCard(
+                    organization = selectedOrganization.name
+                )
+            }
+
+            ExpandableSection(
+                title = "Meeting Polls"
+            ) {
+
+                Text(
+                    "Select a meeting to submit availability."
+                )
 
 
-            ElevatedCard(
-                    onClick = {
-                        onPollSelected(meeting)
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                // Only presidents and officers can create meeting polls.
+                if (canManage) {
+                    Button(
+                        onClick = { showCreatePoll = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("+ Create Meeting Poll")
+                    }
+                }
 
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement =
-                            Arrangement.spacedBy(6.dp)
+                // Display meetings for selected organization
+                val organizationMeetings =
+                    selectedOrganization.meetings +
+                            createdPolls.filter {
+                                it.organizationId == selectedOrganization.id
+                            }
+
+                organizationMeetings.forEach { meeting ->
+
+
+                    ElevatedCard(
+                        onClick = {
+                            onPollSelected(meeting)
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
 
-                        Text(
-                            meeting.title,
-                            style = MaterialTheme.typography.titleMedium
-                        )
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement =
+                                Arrangement.spacedBy(6.dp)
+                        ) {
 
-                        Text("View Meeting Availability")
+                            Text(
+                                meeting.title,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+
+                            Text("View Meeting Availability")
+                        }
                     }
                 }
             }

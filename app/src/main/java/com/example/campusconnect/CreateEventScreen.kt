@@ -12,36 +12,44 @@ import com.google.firebase.auth.FirebaseAuth
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateEventScreen(
+    selectedOrganization: RSOOrganization,
     onCreateEvent: (RSOEvent) -> Unit,
     onBack: () -> Unit
 ) {
     var eventName by remember { mutableStateOf("") }
-    var organization by remember { mutableStateOf("") }
     var date by remember { mutableStateOf("") }
     var time by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Professional") }
     var expanded by remember { mutableStateOf(false) }
 
-    var organizationExpanded by remember { mutableStateOf(false) }
+    // Uses the organization selected on the previous screen.
+    val organization = selectedOrganization.name
 
     val userId = FirebaseAuth.getInstance().currentUser?.uid
 
-    val manageableOrganizations = remember(userId) {
-        mutableStateListOf<RSOOrganization>()
+    var canManage by remember(userId, selectedOrganization.id) {
+        mutableStateOf(false)
     }
 
-    // Retrieves organizations the user has permission to manage.
-    LaunchedEffect(userId) {
-        manageableOrganizations.clear()
-        organization = ""
+    var isLoading by remember(userId, selectedOrganization.id) {
+        mutableStateOf(true)
+    }
 
-        sampleOrganizations.forEach { org ->
-            OrganizationRoleRepository.getRole(org.id) { role ->
-                if (OrganizationRoleRepository.canManage(role)) {
-                    manageableOrganizations.add(org)
-                }
+    // Verifies permission to create events for this organization.
+    LaunchedEffect(userId, selectedOrganization.id) {
+        canManage = false
+        isLoading = true
+
+        if (userId != null) {
+            OrganizationRoleRepository.getRole(
+                selectedOrganization.id
+            ) { role ->
+                canManage = OrganizationRoleRepository.canManage(role)
+                isLoading = false
             }
+        } else {
+            isLoading = false
         }
     }
 
@@ -58,13 +66,31 @@ fun CreateEventScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TextButton(onClick = onBack) {
-            Text("← Back to Events")
+            Text("← Back to Organizations")
         }
 
         Text(
             "Create New Event",
             style = MaterialTheme.typography.headlineMedium
         )
+
+        // Displays the organization without allowing changes.
+        OutlinedTextField(
+            value = organization,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text("Organization") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        if (isLoading) {
+            Text("Checking permissions...")
+        } else if (!canManage) {
+            Text(
+                "You do not have permission to create events.",
+                color = MaterialTheme.colorScheme.error
+            )
+        }
 
         OutlinedTextField(
             value = eventName,
@@ -73,58 +99,10 @@ fun CreateEventScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        // Only displays organizations the user can manage.
-        ExposedDropdownMenuBox(
-            expanded = organizationExpanded,
-            onExpandedChange = {
-                organizationExpanded = !organizationExpanded
-            }
-        ) {
-            OutlinedTextField(
-                value = organization,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Organization") },
-                trailingIcon = {
-                    ExposedDropdownMenuDefaults.TrailingIcon(
-                        expanded = organizationExpanded
-                    )
-                },
-                modifier = Modifier
-                    .menuAnchor()
-                    .fillMaxWidth()
-            )
-
-            ExposedDropdownMenu(
-                expanded = organizationExpanded,
-                onDismissRequest = {
-                    organizationExpanded = false
-                }
-            ) {
-                manageableOrganizations.forEach { org ->
-                    DropdownMenuItem(
-                        text = { Text(org.name) },
-                        onClick = {
-                            organization = org.name
-                            organizationExpanded = false
-                        }
-                    )
-                }
-            }
-        }
-
-        if (manageableOrganizations.isEmpty()) {
-            Text(
-                "No manageable organizations available.",
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
-
         OutlinedTextField(
             value = date,
             onValueChange = { date = it },
-            label = { Text("Date (e.g. November 20, 2026)") },
+            label = { Text("Date (e.g. December 3, 2026)") },
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -179,10 +157,8 @@ fun CreateEventScreen(
 
         Button(
             onClick = {
-                //Prevents unauthorized event creation
-                if (manageableOrganizations.none {
-                        it.name == organization
-                    }) {
+                // Prevents unauthorized event creation.
+                if (!canManage || isLoading) {
                     return@Button
                 }
 
@@ -194,14 +170,14 @@ fun CreateEventScreen(
                     location = location.trim(),
                     category = category
                 )
+
                 onCreateEvent(event)
             },
-            enabled = listOf(
-                eventName, organization, date, time, location
-            ).all { it.isNotBlank() } &&
-                    manageableOrganizations.any {
-                        it.name == organization
-                    },
+            enabled = canManage && !isLoading &&
+                    listOf(
+                        eventName, organization,
+                        date, time, location
+                    ).all { it.isNotBlank() },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Create Event")
