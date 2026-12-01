@@ -4,7 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import com.google.firebase.auth.FirebaseAuth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import android.Manifest
@@ -26,6 +27,29 @@ fun EventDetailsScreen(
     onCheckIn: () -> Unit
 ) {
     val context = LocalContext.current
+
+    // Finds the organization hosting the event.
+    val organizationId = sampleOrganizations.find {
+        it.name.equals(event.organization, ignoreCase = true) ||
+                it.id.equals(event.organization, ignoreCase = true)
+    }?.id
+
+    val userId = FirebaseAuth.getInstance().currentUser?.uid
+
+    var organizationRole by remember(organizationId, userId) {
+        mutableStateOf("none")
+    }
+
+    // Retrieves the user's role for the event's organization.
+    LaunchedEffect(organizationId, userId) {
+        organizationId?.let { id ->
+            OrganizationRoleRepository.getRole(id) { role ->
+                organizationRole = role
+            }
+        }
+    }
+
+    val canManage = OrganizationRoleRepository.canManage(organizationRole)
 
     // Requests permission to display event notifications
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -158,12 +182,14 @@ fun EventDetailsScreen(
             Text("Check In")
         }
 
-        // Opens the event's attendance QR code
-        OutlinedButton(
-            onClick = onShowQR,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Show Attendance QR Code")
+        // Only presidents and officers can generate attendance QR codes.
+        if (canManage) {
+            OutlinedButton(
+                onClick = onShowQR,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Show Attendance QR Code")
+            }
         }
 
         HorizontalDivider()

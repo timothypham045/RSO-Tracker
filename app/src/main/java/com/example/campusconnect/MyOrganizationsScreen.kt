@@ -117,8 +117,25 @@ fun MyOrganizationsScreen(
     val selectedOrganization = sampleOrganizations
         .find { it.id == selectedOrganizationId }
 
+    // Retrieves the user's role for the selected organization.
+    val userId = FirebaseAuth.getInstance().currentUser?.uid
 
-    if (showCreatePoll && selectedOrganization != null) {
+    var organizationRole by remember(selectedOrganizationId, userId) {
+        mutableStateOf("loading")
+    }
+
+    LaunchedEffect(selectedOrganizationId, userId) {
+        selectedOrganizationId?.let { organizationId ->
+            OrganizationRoleRepository.getRole(organizationId) { role ->
+                organizationRole = role
+            }
+        }
+    }
+
+    val canManage = OrganizationRoleRepository.canManage(organizationRole)
+
+
+    if (showCreatePoll && selectedOrganization != null && canManage) {
         CreateMeetingPollScreen(
             organization = selectedOrganization,
 
@@ -212,6 +229,19 @@ fun MyOrganizationsScreen(
                 style = MaterialTheme.typography.headlineMedium
             )
 
+            // Displays the user's organization role.
+            Text(
+                text = when (organizationRole) {
+                    "president" -> "Role: President"
+                    "officer" -> "Role: Officer"
+                    "member" -> "Role: Member"
+                    "loading" -> "Loading role..."
+                    else -> "Role: Unassigned"
+                },
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+
             // Displays rewards for the selected organization.
             OrganizationRewardsCard(
                 organization = selectedOrganization.name
@@ -228,15 +258,15 @@ fun MyOrganizationsScreen(
                 "Select a meeting to submit availability."
             )
 
-            Text(
-                "Select a meeting to submit availability."
-            )
 
-            Button(
-                onClick = { showCreatePoll = true },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("+ Create Meeting Poll")
+            // Only presidents and officers can create meeting polls.
+            if (canManage) {
+                Button(
+                    onClick = { showCreatePoll = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("+ Create Meeting Poll")
+                }
             }
 
             // Display meetings for selected organization

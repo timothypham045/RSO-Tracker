@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.google.firebase.auth.FirebaseAuth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -21,6 +22,28 @@ fun CreateEventScreen(
     var location by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Professional") }
     var expanded by remember { mutableStateOf(false) }
+
+    var organizationExpanded by remember { mutableStateOf(false) }
+
+    val userId = FirebaseAuth.getInstance().currentUser?.uid
+
+    val manageableOrganizations = remember(userId) {
+        mutableStateListOf<RSOOrganization>()
+    }
+
+    // Retrieves organizations the user has permission to manage.
+    LaunchedEffect(userId) {
+        manageableOrganizations.clear()
+        organization = ""
+
+        sampleOrganizations.forEach { org ->
+            OrganizationRoleRepository.getRole(org.id) { role ->
+                if (OrganizationRoleRepository.canManage(role)) {
+                    manageableOrganizations.add(org)
+                }
+            }
+        }
+    }
 
     val categories = listOf(
         "Professional", "Multicultural",
@@ -50,12 +73,53 @@ fun CreateEventScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        OutlinedTextField(
-            value = organization,
-            onValueChange = { organization = it },
-            label = { Text("Organization") },
-            modifier = Modifier.fillMaxWidth()
-        )
+        // Only displays organizations the user can manage.
+        ExposedDropdownMenuBox(
+            expanded = organizationExpanded,
+            onExpandedChange = {
+                organizationExpanded = !organizationExpanded
+            }
+        ) {
+            OutlinedTextField(
+                value = organization,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Organization") },
+                trailingIcon = {
+                    ExposedDropdownMenuDefaults.TrailingIcon(
+                        expanded = organizationExpanded
+                    )
+                },
+                modifier = Modifier
+                    .menuAnchor()
+                    .fillMaxWidth()
+            )
+
+            ExposedDropdownMenu(
+                expanded = organizationExpanded,
+                onDismissRequest = {
+                    organizationExpanded = false
+                }
+            ) {
+                manageableOrganizations.forEach { org ->
+                    DropdownMenuItem(
+                        text = { Text(org.name) },
+                        onClick = {
+                            organization = org.name
+                            organizationExpanded = false
+                        }
+                    )
+                }
+            }
+        }
+
+        if (manageableOrganizations.isEmpty()) {
+            Text(
+                "No manageable organizations available.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
 
         OutlinedTextField(
             value = date,
@@ -115,6 +179,13 @@ fun CreateEventScreen(
 
         Button(
             onClick = {
+                //Prevents unauthorized event creation
+                if (manageableOrganizations.none {
+                        it.name == organization
+                    }) {
+                    return@Button
+                }
+
                 val event = RSOEvent(
                     name = eventName.trim(),
                     organization = organization.trim(),
@@ -127,7 +198,10 @@ fun CreateEventScreen(
             },
             enabled = listOf(
                 eventName, organization, date, time, location
-            ).all { it.isNotBlank() },
+            ).all { it.isNotBlank() } &&
+                    manageableOrganizations.any {
+                        it.name == organization
+                    },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Create Event")
