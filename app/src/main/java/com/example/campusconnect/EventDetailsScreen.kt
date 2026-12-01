@@ -7,6 +7,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import android.Manifest
+import android.os.Build
+import android.content.pm.PackageManager
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 
 @Composable
 fun EventDetailsScreen(
@@ -17,6 +25,27 @@ fun EventDetailsScreen(
     onShowQR: () -> Unit,
     onCheckIn: () -> Unit
 ) {
+    val context = LocalContext.current
+
+    // Requests permission to display event notifications
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            Toast.makeText(
+                context,
+                "Permission granted. Tap Set Event Reminder again.",
+                Toast.LENGTH_SHORT
+            ).show()
+        } else {
+            Toast.makeText(
+                context,
+                "Notification permission denied",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -61,6 +90,54 @@ fun EventDetailsScreen(
                 if (isSaved) "✓ Saved Event"
                 else "Save Event"
             )
+        }
+
+        // Schedules a notification before the event
+        OutlinedButton(
+            onClick = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    permissionLauncher.launch(
+                        Manifest.permission.POST_NOTIFICATIONS
+                    )
+                } else {
+                    val reminderTime =
+                        EventReminderScheduler.getReminderTime(event)
+
+                    if (reminderTime == null) {
+                        Toast.makeText(
+                            context,
+                            "Invalid event date or time",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else if (reminderTime <= System.currentTimeMillis()) {
+                        Toast.makeText(
+                            context,
+                            "Reminder time has already passed",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        EventReminderScheduler.scheduleReminder(
+                            context,
+                            event,
+                            reminderTime
+                        )
+
+                        Toast.makeText(
+                            context,
+                            "Reminder scheduled for 30 minutes before event",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Set Event Reminder")
         }
 
         HorizontalDivider()
